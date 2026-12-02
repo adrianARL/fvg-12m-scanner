@@ -8,10 +8,9 @@ DB_NAME = 'fvg.duckdb'
 SP500_URL = 'https://en.wikipedia.org/wiki/List_of_S%26P_500_companies'
 
 def load_universe():
-    response = requests.get(SP500_URL, headers={'User-Agent': 'Chrome/91.0.4472.124'})
+    response = requests.get(SP500_URL, headers={'User-Agent': 'FVG-Scanner/0.1 (+https://github.com/adrianARL/fvg-12m-scanner)'})
     response.raise_for_status()
     soup = bs.BeautifulSoup(response.text, 'html.parser')
-    # table = soup.find('table', {'class': 'wikitable sortable mw-collapsible sticky-header'})
     table = soup.find('table', {'id': 'constituents'})
 
     tickers = []

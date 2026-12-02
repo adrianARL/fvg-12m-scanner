@@ -56,22 +56,22 @@ def load_prices(start_date=START_DATE, end_date=END_DATE):
                 downloaded_tickers += 1
 
             else:
-                print("Data for ticker {} not found".format(ticker))
+                print(f"Data for ticker {ticker} not found")
                 downloaded_tickers_no_data += 1
                 downloaded_tickers_no_data_list.append(ticker)
                 
         except Exception as e:
-            print("Yahoo Finance error downloading ticker {}:\n{}".format(ticker, e))
+            print(f"Yahoo Finance error downloading ticker {ticker}:\n{e}")
             downloaded_tickers_no_data += 1
             tickers_with_errors.append(ticker)
     
-        print("Downloaded {}/{}".format(downloaded_tickers, n))
+        print(f"Downloaded {downloaded_tickers}/{n}")
 
     if len(downloaded_tickers_no_data_list) > 0:
-        print("{} tickers with no data found: {}".format(len(downloaded_tickers_no_data_list), downloaded_tickers_no_data_list))
+        print(f"{len(downloaded_tickers_no_data_list)} tickers with no data found: {downloaded_tickers_no_data_list}")
 
     if len(tickers_with_errors) > 0:
-        print("{} tickers not found on yahoo finance: {}".format(len(tickers_with_errors), tickers_with_errors))
+        print(f"{len(tickers_with_errors)} tickers not found on yahoo finance: {tickers_with_errors}")
     
 
 if __name__ == "__main__":
