@@ -2,12 +2,29 @@ import duckdb
 
 
 DB_NAME = 'fvg.duckdb'
+THRESHOLD = 0.05
 
 def build_gold():
     with duckdb.connect(database=DB_NAME, read_only=False) as conn:
         conn.execute('''
             CREATE OR REPLACE TABLE gold.fvg_12m AS
-            WITH fvg_zones AS (
+            WITH ordered_price AS (
+                SELECT
+                    ticker,
+                    date,
+                    close,
+                    ROW_NUMBER() OVER (PARTITION BY ticker ORDER BY date DESC) AS rn
+                FROM bronze.daily_prices
+            ),
+            latest_price AS (
+                SELECT
+                    ticker,
+                    date,
+                    close
+                FROM ordered_price
+                WHERE rn = 1
+            ),
+            fvg_zones AS (
                 SELECT
                     ticker,
                     year,
@@ -25,16 +42,44 @@ def build_gold():
                 FROM silver.candles_12m
                 WHERE is_complete
                 WINDOW w AS (PARTITION BY ticker ORDER BY year)
+            ),
+            filtered_fvg_zones AS (
+                SELECT
+                    *
+                FROM fvg_zones
+                WHERE fvg_type IS NOT NULL
+            ),
+            fvg_with_status AS (
+                SELECT
+                    g.ticker,
+                    g.year,
+                    g.fvg_type,
+                    g.fvg_bottom,
+                    g.fvg_top,
+                    lp.close AS latest_close,
+                    CASE
+                        WHEN min(s.low) <= g.fvg_bottom THEN 'filled'
+                        WHEN min(s.low) > g.fvg_bottom AND min(s.low) < g.fvg_top AND lp.close >= g.fvg_top THEN 'touched'
+                        WHEN min(s.low) > g.fvg_bottom AND min(s.low) < g.fvg_top AND lp.close < g.fvg_top AND lp.close > g.fvg_bottom THEN 'inside'
+                        ELSE 'untouched'
+                        END AS fvg_status
+                FROM filtered_fvg_zones g
+                LEFT JOIN silver.candles_12m s ON s.ticker = g.ticker AND s.year >= (g.year + 2)
+                LEFT JOIN latest_price lp ON lp.ticker = g.ticker
+                GROUP BY g.ticker, g.year, g.fvg_type, g.fvg_bottom, g.fvg_top, lp.close
+            ),
+            fvg_with_distance_pct AS (
+                SELECT
+                    *,
+                    CASE
+                        WHEN fvg_status IN ('touched', 'untouched') THEN ((latest_close - fvg_top) / fvg_top) END AS distance_pct
+                FROM fvg_with_status
             )
             SELECT
-                ticker,
-                year,
-                fvg_type,
-                fvg_bottom,
-                fvg_top
-            FROM fvg_zones
-            WHERE fvg_type IS NOT NULL
-        ''')
+                *,
+                distance_pct <= $1 AS near_fvg
+            FROM fvg_with_distance_pct
+        ''', [THRESHOLD])
 
 
 if __name__ == '__main__':
