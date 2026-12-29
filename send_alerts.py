@@ -1,9 +1,11 @@
 import duckdb
 import pandas as pd
+import datetime
 from telegram_client import send_message
 
 
 DB_NAME = 'fvg.duckdb'
+ALERT_TYPE = 'becomes_inside'
 
 
 def format_price(ticker, year, value, value_name):
@@ -26,7 +28,7 @@ def format_alert(row):
         "",
         f"Zone:  {fvg_bottom} – {fvg_top}",
         f"Close: {latest_close}",
-        f"As of: {as_of_date.strftime('%Y/%m/%d')}",
+        f"As of: {as_of_date.strftime('%Y-%m-%d')}",
     ]
     return "\n".join(lines)
 
@@ -52,6 +54,7 @@ def get_alerts(conn):
             f.latest_close
         FROM snapshots s
         LEFT JOIN gold.fvg_12m f ON f.year = s.year AND f.ticker = s.ticker
+        LEFT JOIN gold.alerts_sent a ON a.ticker = s.ticker AND a.year = s.year AND a.as_of_date = s.as_of_date AND a.alert_type = $1
         WHERE s.as_of_date = s.latest_date
             AND s.fvg_status = 'inside'
             AND (
@@ -60,16 +63,21 @@ def get_alerts(conn):
                     -- or it wasn't inside in the previous snapshot
                 OR (s.previous_status IS NOT NULL AND s.previous_status <> 'inside')
             )
+            AND a.ticker IS NULL
         ORDER BY s.ticker, s.year
-    ''').df()
+    ''', [ALERT_TYPE]).df()
 
     return result
     
-
+def write_alert_to_log(conn, row):
+    conn.execute('''
+        INSERT INTO gold.alerts_sent (ticker, year, as_of_date, alert_type, sent_at)
+        VALUES (?,?,?,?,?)
+    ''', [row['ticker'], row['year'], row['as_of_date'], ALERT_TYPE, datetime.datetime.now()])
 
 
 if __name__ == '__main__':
-    with duckdb.connect(database=DB_NAME, read_only=True) as conn:
+    with duckdb.connect(database=DB_NAME, read_only=False) as conn:
         alerts = get_alerts(conn)
         if alerts.empty:
             print("No new alerts")
@@ -77,3 +85,4 @@ if __name__ == '__main__':
             for _, row in alerts.iterrows():
                 alert = format_alert(row)
                 send_message(alert)
+                write_alert_to_log(conn, row)

@@ -21,6 +21,7 @@ def create_bronze_tables(conn):
 
 def create_gold_tables(conn):
     create_gold_fvg_state_history_table(conn)
+    create_gold_alerts_sent_table(conn)
 
 def create_bronze_daily_prices_table(conn):
     conn.execute('''
@@ -60,6 +61,18 @@ def create_gold_fvg_state_history_table(conn):
             distance_pct double,
             near_fvg boolean,
             primary key (ticker, year, as_of_date)
+        )
+    ''')
+
+def create_gold_alerts_sent_table(conn):
+    conn.execute('''
+        CREATE TABLE IF NOT EXISTS gold.alerts_sent (
+            ticker varchar,
+            year bigint,
+            as_of_date date,
+            alert_type varchar,
+            sent_at timestamp,
+            primary key (ticker, year, as_of_date, alert_type)
         )
     ''')
 
