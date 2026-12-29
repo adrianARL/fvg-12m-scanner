@@ -7,6 +7,7 @@ SCHEMAS = ['bronze', 'silver', 'gold']
 def setup_database(conn):
     create_schemas(conn)
     create_bronze_tables(conn)
+    create_gold_tables(conn)
 
 def create_schemas(conn):
     for schema in SCHEMAS:
@@ -18,6 +19,9 @@ def create_bronze_tables(conn):
     create_bronze_sp500_table(conn)
     create_bronze_daily_prices_table(conn)
 
+def create_gold_tables(conn):
+    create_gold_fvg_state_history_table(conn)
+
 def create_bronze_daily_prices_table(conn):
     conn.execute('''
         CREATE TABLE IF NOT EXISTS bronze.daily_prices (
@@ -26,12 +30,12 @@ def create_bronze_daily_prices_table(conn):
             open double,
             high double,
             low double,
-                close double,
-                volume bigint,
-                loaded_at timestamp,
-                primary key (ticker, date)
-            )
-        ''')
+            close double,
+            volume bigint,
+            loaded_at timestamp,
+            primary key (ticker, date)
+        )
+    ''')
 
 def create_bronze_sp500_table(conn):
     conn.execute('''
@@ -43,6 +47,19 @@ def create_bronze_sp500_table(conn):
             first_seen_at timestamp,
             last_seen_at timestamp,
             primary key (ticker)
+        )
+    ''')
+
+def create_gold_fvg_state_history_table(conn):
+    conn.execute('''
+        CREATE TABLE IF NOT EXISTS gold.fvg_state_history (
+            ticker varchar,
+            year bigint,
+            as_of_date date,
+            fvg_status varchar,
+            distance_pct double,
+            near_fvg boolean,
+            primary key (ticker, year, as_of_date)
         )
     ''')
 
