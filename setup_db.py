@@ -76,7 +76,10 @@ def create_gold_alerts_sent_table(conn):
         )
     ''')
 
-
-if __name__ == "__main__":
+def main():
     with duckdb.connect(database=DB_NAME, read_only=False) as conn:
         setup_database(conn)
+
+
+if __name__ == "__main__":
+    main()

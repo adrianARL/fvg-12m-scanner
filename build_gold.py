@@ -116,8 +116,11 @@ def build_daily_snapshot(conn):
         e.add_note(f"Failed during {step} on gold.fvg_state_history (as_of_date = {as_of_date})")
         raise
 
-
-if __name__ == '__main__':
+def main():
     with duckdb.connect(database=DB_NAME, read_only=False) as conn:
         build_gold(conn)
         build_daily_snapshot(conn)
+
+
+if __name__ == '__main__':
+    main()

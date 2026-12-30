@@ -75,8 +75,7 @@ def write_alert_to_log(conn, row):
         VALUES (?,?,?,?,?)
     ''', [row['ticker'], row['year'], row['as_of_date'], ALERT_TYPE, datetime.datetime.now()])
 
-
-if __name__ == '__main__':
+def main():
     with duckdb.connect(database=DB_NAME, read_only=False) as conn:
         alerts = get_alerts(conn)
         if alerts.empty:
@@ -86,3 +85,6 @@ if __name__ == '__main__':
                 alert = format_alert(row)
                 send_message(alert)
                 write_alert_to_log(conn, row)
+
+if __name__ == '__main__':
+    main()

@@ -27,6 +27,9 @@ def send_message(message):
                         )
     res.raise_for_status()
 
+def main():
+    send_message("S&P 500  #test")
+
 
 if __name__ == '__main__':
-    send_message("S&P 500  #test")
+    main()
